@@ -14,6 +14,11 @@ export function useReview() {
 
   let eventSource = null
   let accumulatedIssues = []
+  let onComplete = null
+
+  function registerComplete(cb) {
+    onComplete = cb
+  }
 
   function start(req) {
     reset()
@@ -107,6 +112,7 @@ export function useReview() {
           stats.value = payload
           completed.value = true
           analyzing.value = false
+          if (onComplete) onComplete()
           break
         case 'error':
           error.value = payload.message
@@ -144,6 +150,40 @@ export function useReview() {
     analyzing.value = false
   }
 
+  function loadResult(data) {
+    console.log('[loadResult] called, data keys:', Object.keys(data || {}))
+    if (!data || !data.prInfo) {
+      console.warn('[loadResult] invalid data, prInfo missing')
+      return
+    }
+    analyzing.value = false
+    error.value = null
+    prInfo.value = data.prInfo
+    summary.value = data.summary || null
+    overall.value = data.overall || null
+    stats.value = data.stats || null
+    if (data.issues && Array.isArray(data.issues)) {
+      accumulatedIssues = [...data.issues]
+      issues.value = [...data.issues].sort(severityOrder)
+      console.log('[loadResult] loaded', issues.value.length, 'issues')
+    }
+    completed.value = true
+    console.log('[loadResult] done: prInfo=', !!prInfo.value, 'completed=', completed.value, 'issues=', issues.value.length)
+  }
+
+  function snapshot() {
+    const data = {
+      prInfo: prInfo.value,
+      summary: summary.value,
+      overall: overall.value,
+      stats: stats.value,
+      issues: issues.value,
+      error: error.value,
+    }
+    console.log('[snapshot] issues count:', data.issues?.length, 'prInfo:', !!data.prInfo, 'overall:', !!data.overall)
+    return data
+  }
+
   return {
     analyzing: readonly(analyzing),
     progress: readonly(progress),
@@ -158,5 +198,8 @@ export function useReview() {
     start,
     reset,
     cancel,
+    loadResult,
+    snapshot,
+    registerComplete,
   }
 }

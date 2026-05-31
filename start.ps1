@@ -57,7 +57,7 @@ Write-Host ""
 $backendJob = Start-Job -Name "ai-pr-backend" -ScriptBlock {
     param($pyBin, $dir)
     Set-Location $dir
-    & $pyBin -m uvicorn app.main:app --host 127.0.0.1 --port 8000 2>&1
+    & $pyBin -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload 2>&1
 } -ArgumentList $pyBin, $BACKEND
 
 # ---- Start frontend ----

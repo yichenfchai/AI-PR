@@ -1,3 +1,4 @@
+import os
 import time
 import httpx
 from typing import Optional
@@ -54,7 +55,16 @@ class AIClient:
         if not api_base:
             api_base = info["default_base"]
 
-        self.client = httpx.Client(timeout=timeout)
+        verify = os.getenv("SSL_VERIFY", "true").lower() not in ("false", "0", "no", "off")
+        ca_bundle = os.getenv("REQUESTS_CA_BUNDLE") or os.getenv("SSL_CERT_FILE")
+
+        client_kwargs = {"timeout": timeout}
+        if not verify:
+            client_kwargs["verify"] = False
+        elif ca_bundle:
+            client_kwargs["verify"] = ca_bundle
+
+        self.client = httpx.Client(**client_kwargs)
 
         if provider in ("openai", "openai_compatible", "deepseek", "glm"):
             self._endpoint = f"{api_base.rstrip('/')}/v1/chat/completions"

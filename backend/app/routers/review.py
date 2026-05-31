@@ -67,7 +67,10 @@ async def analyze_pr(req: AnalyzeRequest):
                 yield f"event: {event['event']}\ndata: {json.dumps(event['data'], ensure_ascii=False)}\n\n"
         except Exception as e:
             import traceback
-            yield f"event: error\ndata: {json.dumps({'message': str(e), 'trace': traceback.format_exc()}, ensure_ascii=False)}\n\n"
+            msg = str(e)
+            if "SSL" in msg or "ssl" in msg.lower() or "UNEXPECTED_EOF" in msg:
+                msg += "\n\nTip: Try setting environment variable SSL_VERIFY=false to bypass SSL verification."
+            yield f"event: error\ndata: {json.dumps({'message': msg, 'trace': traceback.format_exc()}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(
         event_stream(),

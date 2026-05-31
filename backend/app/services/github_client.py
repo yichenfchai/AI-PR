@@ -1,5 +1,6 @@
+import os
 import re
-import time
+import ssl
 import httpx
 from typing import Optional
 from app.models import PRInfo, FileDiff
@@ -9,13 +10,24 @@ class GitHubClient:
     def __init__(self, token: str = "", timeout: int = 30):
         self.token = token
         self.timeout = timeout
-        self.client = httpx.Client(
-            headers={
+
+        verify = os.getenv("SSL_VERIFY", "true").lower() not in ("false", "0", "no", "off")
+        ca_bundle = os.getenv("REQUESTS_CA_BUNDLE") or os.getenv("SSL_CERT_FILE")
+
+        client_kwargs = {
+            "headers": {
                 "Accept": "application/vnd.github.v3+json",
                 "User-Agent": "ai-pr-review/2.0",
             },
-            timeout=timeout,
-        )
+            "timeout": timeout,
+        }
+
+        if not verify:
+            client_kwargs["verify"] = False
+        elif ca_bundle:
+            client_kwargs["verify"] = ca_bundle
+
+        self.client = httpx.Client(**client_kwargs)
         if token:
             self.client.headers["Authorization"] = f"Bearer {token}"
 

@@ -21,7 +21,7 @@
       <button class="btn btn-sm" style="margin-top:10px;background:var(--border);color:var(--text-dim)" @click="$emit('cancel')">Cancel</button>
     </div>
 
-    <!-- Results (only show after PR info arrives) -->
+    <!-- Results -->
     <template v-if="prInfo && !analyzing && completed">
       <!-- Header + Stats -->
       <div class="card">
@@ -36,54 +36,55 @@
           </div>
           <div v-if="overall" class="risk-gauge">
             <div :class="['risk-circle', riskClass]">{{ overall.risk_score ?? '?' }}</div>
-            <div class="risk-label">Risk Score</div>
+            <div class="risk-label">{{ t('result.riskScore') }}</div>
           </div>
         </div>
 
-        <!-- Stats -->
         <div class="stats-row" style="margin-top:12px">
           <div class="stat">
             <div class="stat-value">{{ prInfo.stats.files }}</div>
-            <div class="stat-label">Files Changed</div>
+            <div class="stat-label">{{ t('result.filesChanged') }}</div>
           </div>
           <div class="stat">
             <div class="stat-value" style="color:var(--green)">+{{ prInfo.stats.additions }}</div>
-            <div class="stat-label">Additions</div>
+            <div class="stat-label">{{ t('result.additions') }}</div>
           </div>
           <div class="stat">
             <div class="stat-value" style="color:var(--red)">-{{ prInfo.stats.deletions }}</div>
-            <div class="stat-label">Deletions</div>
+            <div class="stat-label">{{ t('result.deletions') }}</div>
           </div>
           <div class="stat">
             <div class="stat-value" :class="issues.length > 0 ? 'high' : 'ok'">{{ issues.length }}</div>
-            <div class="stat-label">Issues Found</div>
+            <div class="stat-label">{{ t('result.issuesFound') }}</div>
           </div>
         </div>
       </div>
 
       <!-- Summary -->
-      <div v-if="summary" class="card">
-        <div class="card-title">Summary</div>
-        <p style="font-size:0.9rem;line-height:1.6">{{ summary.summary }}</p>
-        <div v-if="summary.impact" style="margin-top:10px">
-          <span style="font-size:0.8rem;color:var(--text-muted)">Impact: </span>
-          <span :class="['issue-badge', 'badge-' + impactSeverity]" style="font-size:0.72rem">{{ summary.impact?.toUpperCase() }}</span>
+      <Transition name="slide-fade">
+        <div v-if="summary" class="card">
+          <div class="card-title">{{ t('result.summary') }}</div>
+          <p style="font-size:0.9rem;line-height:1.6">{{ summary.summary }}</p>
+          <div v-if="summary.impact" style="margin-top:10px">
+            <span style="font-size:0.8rem;color:var(--text-muted)">Impact: </span>
+            <span :class="['issue-badge', 'badge-' + impactSeverity]" style="font-size:0.72rem">{{ summary.impact?.toUpperCase() }}</span>
+          </div>
+          <p v-if="summary.key_risk" style="font-size:0.82rem;color:var(--orange);margin-top:8px">
+            ⚠ Key Risk: {{ summary.key_risk }}
+          </p>
         </div>
-        <p v-if="summary.key_risk" style="font-size:0.82rem;color:var(--orange);margin-top:8px">
-          ⚠ Key Risk: {{ summary.key_risk }}
-        </p>
-      </div>
+      </Transition>
 
       <!-- Tabs -->
       <div class="tabs">
         <button :class="['tab', { active: tab === 'issues' }]" @click="tab = 'issues'">
-          Issues ({{ issues.length }})
+          {{ t('result.issues') }} ({{ issues.length }})
         </button>
         <button :class="['tab', { active: tab === 'suggestions' }]" @click="tab = 'suggestions'">
-          Suggestions
+          {{ t('result.suggestions') }}
         </button>
         <button :class="['tab', { active: tab === 'assessment' }]" @click="tab = 'assessment'">
-          Assessment
+          {{ t('result.assessment') }}
         </button>
       </div>
 
@@ -91,65 +92,75 @@
       <div v-if="tab === 'issues'">
         <div v-if="issues.length === 0" class="empty-state">
           <div class="icon">🎉</div>
-          <p>No issues found! This PR looks clean.</p>
+          <p>{{ t('result.noIssues') }}</p>
         </div>
-        <IssueCard v-for="(issue, idx) in issues" :key="idx" :issue="issue" :index="idx + 1" />
+        <TransitionGroup name="list">
+          <IssueCard v-for="(issue, idx) in issues" :key="idx" :issue="issue" :index="idx + 1" :t="t" />
+        </TransitionGroup>
       </div>
 
       <!-- Suggestions Tab -->
       <div v-if="tab === 'suggestions' && overall">
-        <div class="card">
-          <ul style="padding-left:20px;font-size:0.9rem;line-height:2">
-            <li v-for="(s, i) in overall.suggestions || []" :key="i">{{ s }}</li>
-          </ul>
-          <div v-if="(overall.suggestions || []).length === 0" style="text-align:center;padding:20px;color:var(--text-muted)">
-            No specific suggestions.
+        <Transition name="fade">
+          <div class="card">
+            <ul style="padding-left:20px;font-size:0.9rem;line-height:2">
+              <li v-for="(s, i) in overall.suggestions || []" :key="i" :style="{ animationDelay: (i * 0.1) + 's' }" class="fade-enter-active">{{ s }}</li>
+            </ul>
+            <div v-if="(overall.suggestions || []).length === 0" style="text-align:center;padding:20px;color:var(--text-muted)">No suggestions.</div>
           </div>
-        </div>
+        </Transition>
       </div>
 
       <!-- Assessment Tab -->
       <div v-if="tab === 'assessment' && overall">
-        <div class="card" v-if="overall.quality_comment">
-          <div class="card-title">Quality Assessment</div>
-          <p style="font-size:0.9rem;line-height:1.6">{{ overall.quality_comment }}</p>
-        </div>
-        <div class="card" v-if="overall.positive_notes">
-          <div class="card-title">👍 Positive</div>
-          <p style="font-size:0.9rem;line-height:1.6">{{ overall.positive_notes }}</p>
-        </div>
-        <div class="card" v-if="overall.recommended_action">
-          <div class="card-title">Recommendation</div>
-          <span :class="['issue-badge', actionBadge]" style="font-size:0.82rem">
-            {{ actionLabel }}
-          </span>
-        </div>
-        <div class="card" v-if="overall.compliance_notes">
-          <div class="card-title">Compliance</div>
-          <p style="font-size:0.85rem;line-height:1.6;color:var(--orange)">{{ overall.compliance_notes }}</p>
-        </div>
+        <Transition name="fade">
+          <div class="card" v-if="overall.quality_comment">
+            <div class="card-title">{{ t('result.quality') }}</div>
+            <p style="font-size:0.9rem;line-height:1.6">{{ overall.quality_comment }}</p>
+          </div>
+        </Transition>
+        <Transition name="fade">
+          <div class="card" v-if="overall.positive_notes">
+            <div class="card-title">👍 {{ t('result.positive') }}</div>
+            <p style="font-size:0.9rem;line-height:1.6">{{ overall.positive_notes }}</p>
+          </div>
+        </Transition>
+        <Transition name="fade">
+          <div class="card" v-if="overall.recommended_action">
+            <div class="card-title">{{ t('result.recommendation') }}</div>
+            <span :class="['issue-badge', actionBadge]" style="font-size:0.82rem">{{ actionLabel }}</span>
+          </div>
+        </Transition>
+        <Transition name="fade">
+          <div class="card" v-if="overall.compliance_notes">
+            <div class="card-title">Compliance</div>
+            <p style="font-size:0.85rem;line-height:1.6;color:var(--orange)">{{ overall.compliance_notes }}</p>
+          </div>
+        </Transition>
       </div>
 
       <!-- Top Issues -->
-      <div v-if="overall?.top_issues?.length" class="card">
-        <div class="card-title">Top Issues Summary</div>
-        <ol style="padding-left:20px;font-size:0.88rem;line-height:2.2">
-          <li v-for="(t, i) in overall.top_issues" :key="i">{{ t }}</li>
-        </ol>
-      </div>
+      <Transition name="slide-fade">
+        <div v-if="overall?.top_issues?.length" class="card">
+          <div class="card-title">Key Findings</div>
+          <ol style="padding-left:20px;font-size:0.88rem;line-height:2.2">
+            <li v-for="(ti, i) in overall.top_issues" :key="i">{{ ti }}</li>
+          </ol>
+        </div>
+      </Transition>
 
       <div style="text-align:center;padding:12px 0">
         <button class="btn btn-sm" style="background:var(--border);color:var(--text-dim)" @click="$emit('reset')">
-          ← New Review
+          🔄 {{ t('result.newReview') }}
         </button>
       </div>
     </template>
 
-    <!-- Empty state when no review started -->
-    <div v-if="!prInfo && !analyzing && !error" class="empty-state" style="padding-top:100px">
+    <!-- Empty state -->
+    <div v-if="!prInfo && !analyzing && !error" class="empty-state" style="padding-top:80px">
       <div class="icon">📋</div>
-      <p>Enter a GitHub PR URL and start a review</p>
-      <p style="font-size:0.82rem;color:var(--text-muted)">Results will appear here in real-time</p>
+      <p>{{ t('result.emptyHint') }}</p>
+      <p style="font-size:0.82rem;color:var(--text-muted)">{{ t('result.emptySub') }}</p>
     </div>
   </div>
 </template>
@@ -159,16 +170,10 @@ import { ref, computed } from 'vue'
 import IssueCard from './IssueCard.vue'
 
 const props = defineProps({
-  analyzing: Boolean,
-  progress: Object,
-  prInfo: Object,
-  issues: Array,
-  summary: Object,
-  overall: Object,
-  completed: Boolean,
-  stats: Object,
-  error: String,
-  errorTrace: String,
+  analyzing: Boolean, progress: Object, prInfo: Object,
+  issues: Array, summary: Object, overall: Object,
+  completed: Boolean, stats: Object, error: String, errorTrace: String,
+  t: Function,
 })
 
 defineEmits(['cancel', 'reset'])
@@ -177,24 +182,20 @@ const tab = ref('issues')
 
 const riskClass = computed(() => {
   const s = props.overall?.risk_score ?? 0
-  if (s >= 8) return 'risk-critical'
-  if (s >= 6) return 'risk-high'
-  if (s >= 4) return 'risk-medium'
-  return 'risk-low'
+  if (s >= 8) return 'risk-critical'; if (s >= 6) return 'risk-high'
+  if (s >= 4) return 'risk-medium'; return 'risk-low'
 })
 
 const impactSeverity = computed(() => {
-  const m = { low: 'low', medium: 'medium', high: 'high' }
-  return m[props.summary?.impact] || 'medium'
+  return { low: 'low', medium: 'medium', high: 'high' }[props.summary?.impact] || 'medium'
 })
 
 const actionBadge = computed(() => {
-  const m = { approve: 'badge-low', request_changes: 'badge-high', comment: 'badge-medium' }
-  return m[props.overall?.recommended_action] || 'badge-info'
+  return { approve: 'badge-low', request_changes: 'badge-high', comment: 'badge-medium' }[props.overall?.recommended_action] || 'badge-info'
 })
 
 const actionLabel = computed(() => {
-  const m = { approve: '✅ Approve', request_changes: '❌ Request Changes', comment: '💬 Comment' }
+  const m = { approve: '✅ ' + (props.t ? props.t('result.approve') : 'Approve'), request_changes: '❌ ' + (props.t ? props.t('result.requestChanges') : 'Request Changes'), comment: '💬 ' + (props.t ? props.t('result.comment') : 'Comment') }
   return m[props.overall?.recommended_action] || props.overall?.recommended_action
 })
 </script>
