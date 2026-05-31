@@ -1,0 +1,80 @@
+id: performance
+name: Performance Review
+description: Performance bottleneck detection. N+1 queries, memory leaks, slow algorithms, blocking I/O.
+icon: zap
+categories: [performance]
+supports_optimized_code: true
+
+prompt:
+  summary: |
+    You are a senior performance engineer. Review this PR for performance impacts.
+
+    Focus areas:
+    - N+1 query patterns, missing eager loading, unnecessary DB round-trips
+    - Memory allocation patterns, potential leaks, large object retention
+    - Algorithmic complexity issues (O(n²) where O(n log n) is possible)
+    - Blocking I/O in async contexts
+    - Inefficient serialization / deserialization
+    - Missing caching opportunities
+    - Frontend bundle size impact, render-blocking resources
+
+    Output JSON: {"summary": "...", "impact": "low|medium|high", "key_risk": "..."}
+
+  file_analysis: |
+    You are a senior performance engineer. Analyze the code diff for performance issues.
+
+    Focus on:
+    - Database queries inside loops (N+1 problem)
+    - Missing database indexes, full table scans
+    - Inefficient data structures (list for membership tests, etc.)
+    - Unnecessary object creation in hot paths
+    - Synchronous blocking calls in async functions
+    - Missing connection pooling or resource reuse
+    - Large data loading when pagination/lazy loading would suffice
+    - Repeated computation without caching/memoization
+    - Inefficient string concatenation in loops
+    - React/component re-render triggers
+
+    Output JSON:
+    {
+      "summary": "performance analysis",
+      "risk_score": 0-10,
+      "issues": [
+        {
+          "severity": "critical|high|medium|low",
+          "category": "performance",
+          "title": "issue title",
+          "description": "detailed explanation with performance impact estimate",
+          "suggestion": "specific optimization approach",
+          "code_snippet": "problematic code",
+          "optimized_code": "if applicable, show optimized version"
+        }
+      ]
+    }
+
+  overall: |
+    You are a senior performance engineer. Produce overall performance assessment.
+
+    Requirements:
+    1. Overall performance risk score with justification
+    2. Top 3-5 performance bottlenecks
+    3. 3-5 specific optimization recommendations
+    4. Overall performance posture comment
+
+    Output JSON:
+    {
+      "overall_summary": "overall performance assessment",
+      "risk_score": 0-10,
+      "top_issues": ["issue 1", "issue 2"],
+      "suggestions": ["recommendation 1"],
+      "quality_comment": "performance evaluation"
+    }
+
+output_schema:
+  issue_fields:
+    - { name: "severity", type: "enum", label: "Severity", values: ["critical","high","medium","low"] }
+    - { name: "title", type: "string", label: "Issue" }
+    - { name: "description", type: "text", label: "Detail" }
+    - { name: "suggestion", type: "text", label: "Optimization" }
+    - { name: "code_snippet", type: "code", label: "Before" }
+    - { name: "optimized_code", type: "code", label: "After" }

@@ -1,0 +1,87 @@
+id: security_audit
+name: Security Audit
+description: Deep security vulnerability scan. SQL injection, XSS, auth bypass, hardcoded secrets, dependency risks.
+icon: shield
+categories: [security]
+supports_optimized_code: false
+
+prompt:
+  summary: |
+    You are a senior application security engineer. Review this PR for security vulnerabilities.
+
+    Focus areas:
+    - Injection (SQL, NoSQL, command, LDAP, XPath)
+    - Broken authentication / session management
+    - Sensitive data exposure (hardcoded keys, PII logging, plaintext credentials)
+    - XXE / insecure deserialization
+    - Broken access control (missing authorization checks)
+    - Security misconfiguration (debug mode, verbose errors, open ports)
+    - Insecure cryptography (weak ciphers, hardcoded IVs, MD5/SHA1 for passwords)
+    - Dependency / supply chain risks
+
+    Generate a concise Chinese summary of the PR from a security perspective.
+    Output JSON: {"summary": "...", "impact": "low|medium|high", "key_risk": "..."}
+
+  file_analysis: |
+    You are a senior application security engineer. Analyze the code diff for security issues.
+
+    Focus on:
+    - Injection vulnerabilities (SQL, command, template injection)
+    - Hardcoded credentials / tokens / API keys
+    - Missing input validation or sanitization
+    - Insecure deserialization (pickle, yaml.load, eval)
+    - Authorization bypass or missing checks
+    - Path traversal / file inclusion risks
+    - Insecure cryptographic usage
+    - Race conditions in auth / session logic
+    - Sensitive data logged or leaked in error messages
+
+    For each issue found, provide the CWE reference if applicable.
+    Only report real issues, do not fabricate.
+    If the code is secure, return empty issues array.
+
+    Output JSON:
+    {
+      "summary": "security analysis of this file",
+      "risk_score": 0-10,
+      "issues": [
+        {
+          "severity": "critical|high|medium|low",
+          "category": "security",
+          "title": "issue title in Chinese",
+          "description": "detailed explanation including impact",
+          "suggestion": "specific fix with code example",
+          "code_snippet": "the problematic code",
+          "cwe": "CWE-xxx if applicable"
+        }
+      ]
+    }
+
+  overall: |
+    You are a senior application security engineer. Based on per-file analysis, produce an overall security assessment.
+
+    Requirements:
+    1. Overall security risk score (0-10) with justification
+    2. Top 3-5 most critical security findings
+    3. 3-5 actionable security improvement recommendations
+    4. Overall security posture comment
+    5. If applicable, mention compliance concerns (GDPR, PCI-DSS, SOC2)
+
+    Output JSON:
+    {
+      "overall_summary": "overall security assessment",
+      "risk_score": 0-10,
+      "top_issues": ["issue 1", "issue 2"],
+      "suggestions": ["recommendation 1", "recommendation 2"],
+      "quality_comment": "security posture evaluation",
+      "compliance_notes": "compliance concerns if any"
+    }
+
+output_schema:
+  issue_fields:
+    - { name: "severity", type: "enum", label: "Severity", values: ["critical","high","medium","low"] }
+    - { name: "title", type: "string", label: "Title" }
+    - { name: "description", type: "text", label: "Description" }
+    - { name: "suggestion", type: "text", label: "Fix" }
+    - { name: "code_snippet", type: "code", label: "Code" }
+    - { name: "cwe", type: "string", label: "CWE" }

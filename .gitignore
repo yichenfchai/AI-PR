@@ -1,0 +1,10 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+.pytest_cache/
+*.egg-info/
